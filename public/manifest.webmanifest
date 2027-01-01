@@ -1,0 +1,9 @@
+{
+  "name": "Snow Trail Off-Road",
+  "short_name": "Snow Trail",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#162231",
+  "theme_color": "#162231"
+}
