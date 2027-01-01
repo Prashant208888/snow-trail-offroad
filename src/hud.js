@@ -1,4 +1,4 @@
-import { settings } from './settings.js';
+import { settings, applyQualityPreset } from './settings.js';
 import {
   WORLD,
   GARAGE_SITE,
@@ -135,8 +135,8 @@ function createMinimapBaseCanvas(size = 184) {
     ctx.stroke();
   });
 
-  // Petrol pump icons (amber F)
-  ctx.font = '800 11px system-ui, sans-serif';
+  // Petrol pump icons (amber F — sized clearly for mobile minimap)
+  ctx.font = '900 13px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const st of PETROL_STATIONS) {
@@ -144,11 +144,11 @@ function createMinimapBaseCanvas(size = 184) {
     const py = toMapY(st.z);
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+    ctx.arc(px, py, 9.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#f59e0b';
     ctx.beginPath();
-    ctx.arc(px, py, 6, 0, Math.PI * 2);
+    ctx.arc(px, py, 7.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#0f172a';
     ctx.fillText('F', px, py + 0.5);
@@ -159,11 +159,11 @@ function createMinimapBaseCanvas(size = 184) {
   const gy = toMapY(GARAGE_SITE.z);
   ctx.fillStyle = '#0f172a';
   ctx.beginPath();
-  ctx.arc(gx, gy, 8.5, 0, Math.PI * 2);
+  ctx.arc(gx, gy, 10.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#38bdf8';
   ctx.beginPath();
-  ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+  ctx.arc(gx, gy, 8.6, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#0f172a';
   ctx.fillText('G', gx, gy + 0.5);
@@ -177,14 +177,14 @@ const BIOME_LABELS = {
   forest: 'Sakura Forest',
 };
 
+const IS_ANDROID_APK =
+  typeof window !== 'undefined' && window.location?.hostname === 'snowtrail.local';
+
 /**
  * Open-world landscape HUD:
- * - Circular live minimap + FPS + CAM toggle (top-left)
- * - Biome/surface badge + toast notifications (top-center)
- * - Credits chip, Garage button, FS, Reset, Quality drawer (top-right)
- * - Real analog SVG racing speedometer + RPM needle + 6-speed gear + fuel bar + odometer (bottom-center)
+ * - Single responsive flex top bar (minimap + FPS/CAM | biome/surface + action + toast | CR + Garage + Reset + Quality)
+ * - Compact bottom-left racing speedometer dial with clean side fuel/odometer capsule
  * - Multi-touch steering & pedal pads (bottom-left / bottom-right)
- * - Contextual REFUEL / OPEN GARAGE button + full landscape Garage Upgrade modal
  */
 export function createHud({
   onCycleCamera,
@@ -200,58 +200,60 @@ export function createHud({
   const root = document.getElementById('hud-root');
 
   root.innerHTML = `
-    <div class="hud-corner hud-top-left">
-      <div class="hud-minimap-wrap" title="Open-world map — G Garage • F Petrol Pump">
-        <canvas id="minimap-canvas" width="184" height="184"></canvas>
-        <span class="minimap-north">N</span>
-      </div>
-      <div class="hud-left-stack">
-        <div class="hud-chip hud-fps" id="hud-fps" style="display: ${settings.ui.showFps ? 'inline-flex' : 'none'}">
-          <span class="hud-fps-label">FPS</span>
-          <span id="fps-value">--</span>
+    <div class="hud-top-bar">
+      <div class="hud-top-left">
+        <div class="hud-minimap-wrap" title="Open-world map — G Garage • F Petrol Pump">
+          <canvas id="minimap-canvas" width="184" height="184"></canvas>
+          <span class="minimap-north">N</span>
         </div>
-        <button type="button" class="hud-btn" id="camera-btn" aria-label="Change camera">
-          CAM: <span id="camera-label">Chase</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="hud-corner hud-top-center">
-      <div class="hud-surface" id="surface-badge" data-surface="packed">
-        <span class="surface-dot"></span>
-        <span id="biome-label">Snow Alpine</span>
-        <span class="surface-sep">•</span>
-        <span id="surface-label">Packed Snow Trail</span>
-        <span id="grip-value" class="grip-readout">μ 0.56</span>
-      </div>
-      <div class="hud-zone-actions">
-        <button type="button" class="hud-zone-btn fuel-btn" id="action-refuel-btn" hidden>⛽ REFUEL</button>
-        <button type="button" class="hud-zone-btn garage-zone-btn" id="action-garage-btn" hidden>OPEN GARAGE</button>
-      </div>
-      <div class="hud-toast" id="hud-toast" aria-live="polite"></div>
-    </div>
-
-    <div class="hud-corner hud-top-right">
-      <div class="hud-top-actions">
-        <div class="hud-chip hud-credits" title="Credits">
-          <span class="credits-tag">CR</span>
-          <span id="credits-value">0</span>
+        <div class="hud-left-stack">
+          <div class="hud-chip hud-fps" id="hud-fps" style="display: ${settings.ui.showFps ? 'inline-flex' : 'none'}">
+            <span class="hud-fps-label">FPS</span>
+            <span id="fps-value">--</span>
+          </div>
+          <button type="button" class="hud-btn" id="camera-btn" aria-label="Change camera">
+            CAM: <span id="camera-label">Chase</span>
+          </button>
         </div>
-        <button type="button" class="hud-btn hud-btn-garage" id="garage-btn" aria-label="Open garage">Garage</button>
-        <button type="button" class="hud-btn" id="fullscreen-btn" aria-label="Toggle fullscreen landscape">FS</button>
-        <button type="button" class="hud-btn" id="reset-btn" aria-label="Reset vehicle">Reset</button>
-        <button type="button" class="hud-btn" id="settings-toggle-btn" aria-expanded="false">Quality</button>
       </div>
-      <div class="settings-panel" id="settings-panel" aria-label="Quality settings"></div>
+
+      <div class="hud-top-center">
+        <div class="hud-surface" id="surface-badge" data-surface="packed">
+          <span class="surface-dot"></span>
+          <span id="biome-label">Snow Alpine</span>
+          <span class="surface-sep">•</span>
+          <span id="surface-label">Packed Snow</span>
+          <span id="grip-value" class="grip-readout">μ 0.56</span>
+        </div>
+        <div class="hud-zone-actions">
+          <button type="button" class="hud-zone-btn fuel-btn" id="action-refuel-btn" hidden>⛽ REFUEL</button>
+          <button type="button" class="hud-zone-btn garage-zone-btn" id="action-garage-btn" hidden>OPEN GARAGE</button>
+        </div>
+        <div class="hud-toast" id="hud-toast" aria-live="polite"></div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-top-actions">
+          <div class="hud-chip hud-credits" title="Credits">
+            <span class="credits-tag">CR</span>
+            <span id="credits-value">0</span>
+          </div>
+          <button type="button" class="hud-btn hud-btn-garage" id="garage-btn" aria-label="Open garage">Garage</button>
+          <button type="button" class="hud-btn" id="fullscreen-btn" aria-label="Toggle fullscreen landscape" ${IS_ANDROID_APK ? 'hidden' : ''}>FS</button>
+          <button type="button" class="hud-btn" id="reset-btn" aria-label="Reset vehicle">Reset</button>
+          <button type="button" class="hud-btn" id="settings-toggle-btn" aria-expanded="false">Quality</button>
+        </div>
+        <div class="settings-panel" id="settings-panel" aria-label="Quality settings"></div>
+      </div>
     </div>
 
     <div class="hud-speedo-corner" id="hud-speedo-corner">
-      <div class="hud-speedo" id="hud-speedo" aria-label="Speedometer and fuel cluster">
+      <div class="hud-speedo" id="hud-speedo" aria-label="Speedometer">
         <svg class="speedo-svg" viewBox="0 0 160 160" aria-hidden="true">
           <defs>
             <radialGradient id="dialBg" cx="50%" cy="46%" r="54%">
-              <stop offset="0%" stop-color="#1b2636" stop-opacity="0.9"/>
-              <stop offset="82%" stop-color="#0b111c" stop-opacity="0.94"/>
+              <stop offset="0%" stop-color="#1b2636" stop-opacity="0.92"/>
+              <stop offset="82%" stop-color="#0b111c" stop-opacity="0.95"/>
               <stop offset="100%" stop-color="#070c14" stop-opacity="0.98"/>
             </radialGradient>
             <linearGradient id="rpmArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
@@ -275,19 +277,19 @@ export function createHud({
           <div class="speedo-speed" id="speed-value">0</div>
           <div class="speedo-unit">KM/H</div>
         </div>
+      </div>
 
-        <div class="speedo-bottom-strip">
-          <div class="fuel-row" id="fuel-row">
-            <span class="fuel-end">E</span>
-            <div class="fuel-track">
-              <div class="fuel-fill" id="fuel-fill" style="width:100%"></div>
-            </div>
-            <span class="fuel-end fuel-f">F</span>
+      <div class="speedo-side-info" aria-label="Fuel and odometer">
+        <div class="fuel-row" id="fuel-row">
+          <span class="fuel-end">E</span>
+          <div class="fuel-track">
+            <div class="fuel-fill" id="fuel-fill" style="width:100%"></div>
           </div>
-          <div class="odo-row">
-            <span id="fuel-litres">85L</span>
-            <span id="odo-value">0.0 km</span>
-          </div>
+          <span class="fuel-end fuel-f">F</span>
+        </div>
+        <div class="odo-row">
+          <span id="fuel-litres">85L</span>
+          <span id="odo-value">0.0 km</span>
         </div>
       </div>
     </div>
@@ -670,6 +672,37 @@ export function createHud({
     },
   ];
 
+  const checkboxRefs = [];
+  const presetBar = document.createElement('div');
+  presetBar.className = 'settings-group';
+  const presetTitle = document.createElement('div');
+  presetTitle.className = 'settings-group-title';
+  presetTitle.textContent = 'Quality Preset (90 FPS Target)';
+  presetBar.appendChild(presetTitle);
+  const presetRow = document.createElement('div');
+  presetRow.className = 'preset-row';
+  const presetBtns = [];
+  for (const [id, label] of [
+    ['performance', 'Max FPS'],
+    ['balanced', 'Balanced'],
+    ['high', 'High'],
+  ]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `preset-btn${settings.qualityPreset === id ? ' active' : ''}`;
+    b.textContent = label;
+    b.addEventListener('click', () => {
+      applyQualityPreset(id);
+      for (const pb of presetBtns) pb.btn.classList.toggle('active', pb.id === id);
+      for (const ref of checkboxRefs) ref.checkbox.checked = ref.item.get();
+      onSettingsChanged();
+    });
+    presetRow.appendChild(b);
+    presetBtns.push({ id, btn: b });
+  }
+  presetBar.appendChild(presetRow);
+  settingsPanel.appendChild(presetBar);
+
   for (const grp of toggleGroups) {
     const groupEl = document.createElement('div');
     groupEl.className = 'settings-group';
@@ -690,6 +723,7 @@ export function createHud({
         item.set(checkbox.checked);
         onSettingsChanged();
       });
+      checkboxRefs.push({ item, checkbox });
       label.appendChild(span);
       label.appendChild(checkbox);
       groupEl.appendChild(label);

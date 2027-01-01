@@ -64,6 +64,8 @@ const cameraController = createCameraController(camera);
 const postProcessing = createPostProcessing(renderer, scene, camera);
 
 function applyAllSettings() {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, settings.renderer.pixelRatioCap));
+  renderer.setSize(window.innerWidth, window.innerHeight);
   sky.applySettings();
   lights.applySettings();
   terrain.applySettings();
@@ -72,6 +74,8 @@ function applyAllSettings() {
   car.applySettings();
   particles.applySettings();
   postProcessing.applySettings();
+  river.resize(window.innerWidth, window.innerHeight);
+  postProcessing.resize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.needsUpdate = true;
 }
 
@@ -252,6 +256,7 @@ window.addEventListener('orientationchange', () => {
 window.__game = {
   settings,
   car,
+  trees,
   garageStore,
   landmarks,
   cameraController,
@@ -333,6 +338,7 @@ function animate() {
 
   cameraController.update(dt, car);
   sky.update(camera.position);
+  trees.update(camera.position);
   car.getPosition(carPos);
   lights.update(carPos);
 
@@ -346,8 +352,8 @@ function animate() {
   river.update(dt, elapsed, car, camera);
   particles.update(dt, elapsed, car, camera);
 
-  // Planar mirror reflection (culled when far from river)
-  river.renderPlanarReflection(camera);
+  // Planar mirror reflection (culled far away; uses fast opaque tree canopies instead of alpha-test blossoms)
+  river.renderPlanarReflection(camera, trees.setReflectionMode);
 
   // Multi-pass HDR post-processing (SSAO -> volumetric headlights + height fog -> motion blur -> bloom -> ACES + grade)
   postProcessing.render(car, elapsed);
@@ -357,6 +363,7 @@ function animate() {
 // Initial snap before first frame
 cameraController.update(0.016, car);
 sky.update(camera.position);
+trees.update(camera.position);
 car.getPosition(carPos);
 lights.update(carPos);
 animate();

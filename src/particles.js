@@ -85,16 +85,16 @@ export function createParticles(scene) {
         vColor = aColor;
         vKind = aMeta.y;
 
-        // Sharp clumps & drops stay compact; soft powder clouds expand dramatically
-        float sizeGrowth = aMeta.y > 0.5 && aMeta.y < 1.5 ? (1.0 + t * 2.8) : (1.0 + t * 0.25);
-        float fadeIn = smoothstep(0.0, 0.08, t);
-        float fadeOut = 1.0 - smoothstep(0.28, 1.0, t);
-        vAlpha = fadeIn * fadeOut * (aMeta.y > 0.5 && aMeta.y < 1.5 ? 0.52 : 0.92);
+        // Sharp clumps & drops stay compact; soft powder clouds expand smoothly
+        float sizeGrowth = aMeta.y > 0.5 && aMeta.y < 1.5 ? (1.0 + t * 2.4) : (1.0 + t * 0.2);
+        float fadeIn = smoothstep(0.0, 0.1, t);
+        float fadeOut = 1.0 - smoothstep(0.24, 1.0, t);
+        vAlpha = fadeIn * fadeOut * (aMeta.y > 0.5 && aMeta.y < 1.5 ? 0.34 : 0.62);
 
         vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mvPos;
         float dist = max(-mvPos.z, 0.5);
-        gl_PointSize = clamp((aMeta.x * sizeGrowth * uPixelRatio * 420.0) / dist, 1.5, 96.0);
+        gl_PointSize = clamp((aMeta.x * sizeGrowth * uPixelRatio * 340.0) / dist, 1.5, 68.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -117,25 +117,25 @@ export function createParticles(scene) {
 
         float shape;
         if (vKind < 0.5) {
-          // Small sharp irregular snow/mud clump
+          // Small soft irregular snow/mud clump (no harsh diamond spikes)
           float angle = atan(c.y, c.x);
-          float facet = 0.36 + 0.1 * sin(angle * 3.0 + vWorldPos.x * 5.0);
-          shape = 1.0 - smoothstep(facet - 0.08, facet + 0.03, r);
+          float facet = 0.32 + 0.06 * sin(angle * 3.0 + vWorldPos.x * 5.0);
+          shape = 1.0 - smoothstep(facet - 0.14, facet + 0.08, r);
         } else if (vKind < 1.5) {
           // Larger soft wispy powder cloud
-          shape = pow(1.0 - r * 2.0, 1.85);
+          shape = pow(1.0 - r * 2.0, 2.1);
         } else {
           // Crisp sparkling water droplet
           shape = 1.0 - smoothstep(0.18, 0.48, r);
         }
 
-        // Red tail-light scattering tint on powder/drops passing behind the rear lamps
+        // Subtle deep crimson tail-light scattering (avoids hot-pink ACES desaturation)
         float dL = length(vWorldPos - uTailPosL);
         float dR = length(vWorldPos - uTailPosR);
-        float tailInfluence = (exp(-dL * dL * 0.16) + exp(-dR * dR * 0.16)) * uTailIntensity;
-        vec3 col = vColor + vec3(1.15, 0.08, 0.06) * tailInfluence * (vKind > 0.5 ? 0.95 : 0.45);
-        // Subtle warm sunset backlight sheen on bright powder
-        col += uSunColor * 0.12 * (vKind > 0.5 ? 1.0 : 0.35);
+        float tailInfluence = (exp(-dL * dL * 0.22) + exp(-dR * dR * 0.22)) * uTailIntensity;
+        vec3 col = mix(vColor, vColor * vec3(1.15, 0.25, 0.22) + vec3(0.45, 0.02, 0.01), clamp(tailInfluence * (vKind > 0.5 ? 0.58 : 0.28), 0.0, 0.72));
+        // Gentle warm sunset backlight sheen
+        col += uSunColor * 0.07 * (vKind > 0.5 ? 1.0 : 0.3);
 
         gl_FragColor = vec4(col, shape * vAlpha);
       }

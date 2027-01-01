@@ -382,8 +382,8 @@ export function createCar(scene, colliders = []) {
   bodyGroup.add(rightHeadlight);
   bodyGroup.add(rightHeadlight.target);
 
-  // Subtle rear red tail-light glow PointLight so nearby snow and spray catch warm red tail tint
-  const rearTailLight = new THREE.PointLight(0xff1e22, 2.2, 7.5, 1.8);
+  // Subtle rear crimson tail-light glow PointLight so nearby snow catches natural red (never hot pink)
+  const rearTailLight = new THREE.PointLight(0xd91016, 1.0, 5.5, 2.0);
   rearTailLight.position.set(0, 1.0, 2.75);
   bodyGroup.add(rearTailLight);
 
@@ -1114,7 +1114,7 @@ export function createCar(scene, colliders = []) {
       snowMudControllers[i].setWetHeight(wetVal);
     }
 
-    rearTailLight.intensity = settings.car.brakeLights ? (state.braking ? 5.6 : 2.2) : 0.0;
+    rearTailLight.intensity = settings.car.brakeLights ? (state.braking ? 2.6 : 1.0) : 0.0;
 
     syncTransforms();
   }

@@ -60,37 +60,42 @@ body {
   z-index: 10;
 }
 
-/* ---- Top corners ---- */
-.hud-corner {
+/* ---- Responsive single-row top bar (zero overlap on any phone/desktop width) ---- */
+.hud-top-bar {
   position: absolute;
+  top: max(8px, var(--safe-top));
+  left: max(10px, var(--safe-left));
+  right: max(10px, var(--safe-right));
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
 }
 
 .hud-top-left {
-  top: max(10px, var(--safe-top));
-  left: max(12px, var(--safe-left));
+  display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 8px;
+  gap: 7px;
+  flex-shrink: 0;
 }
 
 .hud-left-stack {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .hud-minimap-wrap {
   position: relative;
-  width: clamp(74px, 16vh, 96px);
-  height: clamp(74px, 16vh, 96px);
+  width: clamp(66px, 15vh, 92px);
+  height: clamp(66px, 15vh, 92px);
   border-radius: 50%;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.34);
+  border: 2px solid rgba(255, 255, 255, 0.36);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
   background: #122030;
+  flex-shrink: 0;
 }
 
 #minimap-canvas {
@@ -112,33 +117,64 @@ body {
 }
 
 .hud-top-center {
-  top: max(10px, var(--safe-top));
-  left: 50%;
-  transform: translateX(-50%);
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  padding-top: 2px;
 }
 
 .hud-top-right {
-  top: max(10px, var(--safe-top));
-  right: max(12px, var(--safe-right));
+  display: flex;
+  flex-direction: column;
   align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .hud-top-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+/* ---- Quality preset row inside Quality drawer ---- */
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.preset-btn {
+  cursor: pointer;
+  padding: 5px 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.preset-btn.active {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.25);
+  color: #e0f2fe;
 }
 
 /* ---- Toast banner ---- */
 .hud-toast {
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.88);
   border: 1px solid rgba(56, 189, 248, 0.55);
   color: #f8fafc;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -153,14 +189,14 @@ body {
   transform: translateY(0);
 }
 
-/* ---- Bottom-left corner compact racing speedometer (keeps center car view 100% clear) ---- */
+/* ---- Bottom-left corner compact racing speedometer + docked fuel/odometer capsule ---- */
 .hud-speedo-corner {
   position: absolute;
-  left: max(14px, var(--safe-left));
-  bottom: calc(max(14px, var(--safe-bottom)) + clamp(72px, 12.5vw, 94px));
+  left: max(12px, var(--safe-left));
+  bottom: calc(max(14px, var(--safe-bottom)) + clamp(70px, 12.5vw, 94px));
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   transition: bottom 160ms ease;
 }
 
@@ -176,12 +212,12 @@ body {
 .hud-zone-btn {
   pointer-events: auto;
   cursor: pointer;
-  padding: 6px 14px;
+  padding: 5px 12px;
   border-radius: 999px;
   border: 1.5px solid rgba(255, 255, 255, 0.55);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #0b111c;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
@@ -203,9 +239,10 @@ body {
 
 .hud-speedo {
   position: relative;
-  width: clamp(86px, 17vh, 108px);
-  height: clamp(86px, 17vh, 108px);
+  width: clamp(82px, 17vh, 106px);
+  height: clamp(82px, 17vh, 106px);
   filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.52));
+  flex-shrink: 0;
 }
 
 .speedo-svg {
@@ -221,7 +258,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-top: 12px;
+  padding-top: 22px;
   pointer-events: none;
 }
 
@@ -230,10 +267,10 @@ body {
   font-size: 9px;
   font-weight: 800;
   color: #38bdf8;
-  background: rgba(15, 23, 42, 0.88);
+  background: rgba(15, 23, 42, 0.9);
   border: 1px solid rgba(56, 189, 248, 0.45);
   border-radius: 4px;
-  padding: 0.5px 4px;
+  padding: 0.5px 4.5px;
   line-height: 1.1;
   margin-bottom: 1px;
 }
@@ -250,7 +287,7 @@ body {
 
 .speedo-speed {
   font-family: var(--font-mono);
-  font-size: clamp(16px, 3vh, 21px);
+  font-size: clamp(16px, 3.1vh, 21px);
   font-weight: 800;
   line-height: 1;
   color: #f8fafc;
@@ -258,34 +295,39 @@ body {
 }
 
 .speedo-unit {
-  font-size: 7px;
+  font-size: 6.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--hud-muted);
+  margin-top: 1px;
 }
 
-.speedo-bottom-strip {
-  position: absolute;
-  left: 50%;
-  bottom: 7%;
-  transform: translateX(-50%);
-  width: 72%;
+/* Clean docked fuel & odometer pill beside the dial (ZERO collision inside dial!) */
+.speedo-side-info {
   display: flex;
   flex-direction: column;
-  gap: 1.5px;
+  gap: 4px;
+  width: 82px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--hud-bg);
+  border: 1px solid var(--hud-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .fuel-row {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
 }
 
 .fuel-end {
   font-family: var(--font-mono);
-  font-size: 6.5px;
+  font-size: 8px;
   font-weight: 800;
   color: #ef4444;
+  line-height: 1;
 }
 
 .fuel-f {
@@ -294,7 +336,7 @@ body {
 
 .fuel-track {
   flex: 1;
-  height: 4px;
+  height: 5px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.18);
   overflow: hidden;
@@ -321,9 +363,10 @@ body {
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 6.5px;
-  color: #cbd5e1;
-  opacity: 0.92;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+  line-height: 1;
 }
 
 /* ---- Mobile touch steering (left thumb) ---- */
@@ -849,11 +892,19 @@ body {
 }
 
 @media (max-height: 440px) and (orientation: landscape) {
-  .hud-minimap-wrap { width: 64px; height: 64px; }
-  .hud-speedo-corner { bottom: calc(max(10px, var(--safe-bottom)) + 66px); }
-  .hud-speedo { width: 78px; height: 78px; }
+  .hud-top-bar { gap: 5px; }
+  .hud-minimap-wrap { width: 62px; height: 62px; }
+  .hud-btn { min-height: 28px; padding: 4px 7px; font-size: 9.5px; }
+  .hud-chip { padding: 5px 8px; font-size: 10px; }
+  .hud-surface { padding: 4px 8px; font-size: 9px; gap: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .hud-speedo-corner { bottom: calc(max(10px, var(--safe-bottom)) + 66px); gap: 6px; }
+  .hud-speedo { width: 76px; height: 76px; }
+  .speedo-center { padding-top: 18px; }
   .speedo-speed { font-size: 14px; }
-  .speedo-gear { font-size: 8px; }
+  .speedo-gear { font-size: 8px; padding: 0.5px 3.5px; }
+  .speedo-unit { font-size: 5.5px; }
+  .speedo-side-info { width: 74px; padding: 5px 6px; }
+  .odo-row { font-size: 7.5px; }
   .touch-steer-btn { width: 58px; height: 58px; }
   .touch-brake-btn { width: 56px; height: 66px; }
   .touch-gas-btn { width: 64px; height: 86px; }

@@ -68,9 +68,9 @@ export function createLandmarks(scene) {
     sg.position.set(st.x, baseY, st.z);
     sg.rotation.y = st.yaw;
 
-    // Concrete apron pad (slightly sunk so edges stay buried on slopes)
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.9, 13.5), concreteMat);
-    pad.position.y = -0.32;
+    // Concrete apron pad (deep foundation skirt so edges never reveal gaps)
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(11.5, 2.6, 13.5), concreteMat);
+    pad.position.y = -1.2;
     pad.receiveShadow = true;
     sg.add(pad);
 
@@ -169,8 +169,8 @@ export function createLandmarks(scene) {
   gg.position.set(GARAGE_SITE.x, gY, GARAGE_SITE.z);
   gg.rotation.y = GARAGE_SITE.yaw;
 
-  const gPad = new THREE.Mesh(new THREE.BoxGeometry(13.5, 1.0, 14.5), concreteMat);
-  gPad.position.y = -0.36;
+  const gPad = new THREE.Mesh(new THREE.BoxGeometry(13.5, 2.8, 14.5), concreteMat);
+  gPad.position.y = -1.26;
   gPad.receiveShadow = true;
   gg.add(gPad);
 

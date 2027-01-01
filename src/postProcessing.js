@@ -302,9 +302,9 @@ export function createPostProcessing(renderer, scene, camera) {
         vec3 rayVec = worldHit.xyz - uCameraPos;
         float solidDist = length(rayVec);
         vec3 rayDir = rayVec / max(solidDist, 0.0001);
-        float maxMarch = min(solidDist, 80.0);
+        float maxMarch = min(solidDist, 68.0);
 
-        const int STEPS = 20;
+        const int STEPS = 14;
         float stepLen = maxMarch / float(STEPS);
         float jitter = ign(gl_FragCoord.xy + vec2(uFrame * 1.7, uFrame * 3.1));
 
@@ -312,13 +312,15 @@ export function createPostProcessing(renderer, scene, camera) {
         for (int i = 0; i < STEPS; i++) {
           float t = (float(i) + jitter) * stepLen;
           if (t >= solidDist) break;
+          // Avoid milky haze right behind the SUV / camera
+          if (t < 6.0) continue;
           vec3 p = uCameraPos + rayDir * t;
           accum += coneScatter(p, uPosL, uDirL, rayDir);
           accum += coneScatter(p, uPosR, uDirR, rayDir);
         }
 
-        accum = accum * (stepLen * 0.062) * uStrength;
-        vec3 beamCol = vec3(1.0, 0.88, 0.68) * clamp(accum, 0.0, 1.6);
+        accum = accum * (stepLen * 0.048) * uStrength;
+        vec3 beamCol = vec3(1.0, 0.87, 0.65) * clamp(accum, 0.0, 0.55);
         gl_FragColor = vec4(beamCol, 1.0);
       }
     `,

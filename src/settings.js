@@ -1,21 +1,29 @@
 /**
  * Central quality and tuning configuration.
- * Toggle any visual or simulation effect on/off here.
+ * Automatically picks a mobile-optimized preset targeting 80–90+ FPS on 120 Hz phones
+ * while keeping every visual effect individually toggleable in the Quality menu.
  */
+export const isMobileDevice =
+  typeof navigator !== 'undefined' &&
+  (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    (typeof window !== 'undefined' && window.location?.hostname === 'snowtrail.local'));
+
 export const settings = {
+  qualityPreset: isMobileDevice ? 'balanced' : 'high',
+
   renderer: {
-    antialias: true,
-    pixelRatioCap: 1.5, // Caps 2x–3x displays to 1.5x for ~44% fewer shaded pixels with crisp clarity
+    antialias: false, // Offscreen HDR targets don't benefit from canvas MSAA; saves huge mobile bandwidth
+    pixelRatioCap: isMobileDevice ? 1.2 : 1.5,
     toneMapping: true, // ACESFilmicToneMapping when true, NoToneMapping when false
     toneMappingExposure: 0.94, // Slightly moodier evening sunset so headlight beams stand out
   },
 
   shadows: {
     enabled: true,
-    softShadows: true, // PCFSoftShadowMap vs BasicShadowMap
-    mapSize: 1024, // 7.4 cm texel over 38 m half-extent (sharp & 4× cheaper than 2048)
-    followHalfExtent: 38, // metres around the SUV covered by the sun shadow frustum
-    updateEveryNFrames: 2, // Refresh shadow map every 2nd frame for major FPS boost
+    softShadows: !isMobileDevice, // BasicShadowMap on mobile is significantly faster than PCFSoft
+    mapSize: isMobileDevice ? 1024 : 1024,
+    followHalfExtent: isMobileDevice ? 32 : 38,
+    updateEveryNFrames: isMobileDevice ? 3 : 2, // Refresh shadow map periodically for massive FPS gain
   },
 
   sky: {
@@ -23,70 +31,72 @@ export const settings = {
     useHdri: true, // Use public/winter_sunset.hdr via PMREMGenerator for scene.background + scene.environment
     hdriUrl: '/winter_sunset.hdr',
     fogEnabled: true,
-    fogDensity: 0.0012, // Lighter so multi-biome horizons & distant snow peaks stay crisp across 1200 m
-    sunElevationDeg: 11.5, // Low golden winter sunset matching winter_sunset.hdr
+    fogDensity: 0.0012,
+    sunElevationDeg: 11.5,
     sunAzimuthDeg: 32,
   },
 
   lights: {
     sunEnabled: true,
     sunIntensity: 3.1,
-    sunColor: 0xffa658, // Warm sunset key light matching HDRI sun disc
+    sunColor: 0xffa658,
     hemisphereEnabled: true,
-    hemisphereIntensity: 0.62, // Cool blue sky shade + gentle dusk snow bounce
+    hemisphereIntensity: 0.62,
     skyColor: 0x4c73b8,
     groundBounceColor: 0x293b56,
     environmentMap: true,
     environmentIntensity: 0.92,
     headlightsEnabled: true,
-    headlightIntensity: 38.0, // Strong warm evening beams
+    headlightIntensity: 32.0,
   },
 
   terrain: {
     wireframe: false,
-    segmentsX: 160,
-    segmentsZ: 160,
+    segmentsX: isMobileDevice ? 140 : 160,
+    segmentsZ: isMobileDevice ? 140 : 160,
     microTextures: true,
     rockPatchesOnTrail: true,
     rocksEnabled: true,
-    rockCount: 380,
+    rockCount: isMobileDevice ? 280 : 360,
     distantPeaksEnabled: true,
+    peakCount: isMobileDevice ? 16 : 20,
     snowRutsEnabled: true,
     snowDeformationEnabled: true,
-    snowDeformFadeSeconds: 150, // ~2.5 min persistence (within 2–3 min target)
-    snowDeformSpan: 104, // metres covered around the SUV
+    snowDeformFadeSeconds: 150,
+    snowDeformSpan: 104,
     rutDepth: 0.175,
     rutTrackOffset: 0.82,
     rutEdgeRaise: 0.095,
     rutTreadDepth: 0.035,
     snowDriftsEnabled: true,
     trailCrossSpacing: 0.1,
-    trailAlongSpacing: 0.56, // Halves trail vertex/shadow cost while keeping 10 cm cross-rut detail
-    castShadows: true,
+    trailAlongSpacing: isMobileDevice ? 0.82 : 0.56,
+    castShadows: !isMobileDevice, // Ground receives shadows cleanly; skipping terrain self-shadow boosts mobile FPS
     receiveShadows: true,
   },
 
   trees: {
     enabled: true,
-    count: 640,
+    count: isMobileDevice ? 360 : 520,
+    lodDistance: isMobileDevice ? 95 : 135, // Real FBX near camera, fast opaque proxy canopy beyond
     blossomsEnabled: true,
     snowCapsEnabled: true,
-    castShadows: true,
-    receiveShadows: true,
+    castShadows: true, // Only nearby trunks cast shadows (no slow alpha-test blossom shadow discard!)
+    receiveShadows: false, // Skips per-blossom shadow sampling for huge mobile FPS gain
   },
 
   river: {
     enabled: true,
     transparent: true,
     animatedRipples: true,
-    reflectionsEnabled: true, // Planar mirror reflection culled when far from river
-    reflectionScale: 0.48,
-    reflectionCullDistance: 155, // Skip extra full-scene render when >155 m from river
+    reflectionsEnabled: true,
+    reflectionScale: isMobileDevice ? 0.35 : 0.48,
+    reflectionCullDistance: isMobileDevice ? 105 : 145,
     riverbedRocksEnabled: true,
-    riverbedRockCount: 320, // Rich rocks & gravel across both banks and river bed
+    riverbedRockCount: isMobileDevice ? 200 : 300,
     flowSpeed: 1.55,
     waveStrength: 1.0,
-    wetnessEnabled: true, // Wet dark low-roughness rock & bank band near water line
+    wetnessEnabled: true,
   },
 
   car: {
@@ -98,7 +108,7 @@ export const settings = {
     offroadTires: true,
     snowMudLayer: true,
     snowMudAmount: 1.0,
-    wetBandEnabled: true, // Wet darker glossy band up to highest water level reached
+    wetBandEnabled: true,
     licensePlate: true,
     clearcoat: 1.0,
     clearcoatRoughness: 0.03,
@@ -109,36 +119,36 @@ export const settings = {
     enabled: true,
     wheelSprayEnabled: true,
     fallingSnowEnabled: true,
-    maxSprayParticles: 1400,
-    fallingSnowCount: 900,
+    maxSprayParticles: isMobileDevice ? 900 : 1400,
+    fallingSnowCount: isMobileDevice ? 550 : 900,
   },
 
   postProcessing: {
     enabled: true,
-    ssaoEnabled: true, // Dual-radius blurred SSAO at 0.42x res
-    aoResolutionScale: 0.42,
-    ssaoIntensity: 0.62,
+    ssaoEnabled: !isMobileDevice, // Toggleable in Quality; off by default on mobile for ~90 FPS
+    aoResolutionScale: 0.4,
+    ssaoIntensity: 0.52,
     ssaoCloseRadius: 0.52,
-    ssaoWideRadius: 2.9,
-    volumetricEnabled: true, // 20-step jittered volumetric headlight beams + blur at 0.42x res
-    volResolutionScale: 0.42,
-    volumetricStrength: 0.92,
-    heightFogEnabled: true, // Soft low-lying snow/river evening height fog
-    heightFogDensity: 0.011,
-    heightFogFalloff: 0.2,
-    motionBlurEnabled: true, // Per-object + wheel spin + camera velocity blur (12 samples)
-    motionBlurStrength: 0.65,
-    motionBlurMaxPx: 26.0,
+    ssaoWideRadius: 2.8,
+    volumetricEnabled: true, // Focused forward beams without milky halo over the SUV roof
+    volResolutionScale: isMobileDevice ? 0.32 : 0.4,
+    volumetricStrength: 0.38,
+    heightFogEnabled: true,
+    heightFogDensity: 0.009,
+    heightFogFalloff: 0.22,
+    motionBlurEnabled: !isMobileDevice, // Off on mobile (also avoids spiky white spray streaks)
+    motionBlurStrength: 0.48,
+    motionBlurMaxPx: 18.0,
     bloomEnabled: true,
-    bloomStrength: 0.16,
-    bloomThreshold: 1.08,
-    bloomRadius: 0.4,
-    colorGradeEnabled: true, // Final cinematic sunset grade after ACES tone mapping
+    bloomStrength: 0.075, // Subtle lamp glow without washing out car rear
+    bloomThreshold: 1.42,
+    bloomRadius: 0.32,
+    colorGradeEnabled: true,
     saturation: 1.15,
     contrast: 1.08,
     vignetteEnabled: true,
-    vignetteIntensity: 0.24,
-    filmGrainIntensity: 0.024,
+    vignetteIntensity: 0.22,
+    filmGrainIntensity: isMobileDevice ? 0.01 : 0.02,
     fxaaEnabled: false,
   },
 
@@ -146,7 +156,7 @@ export const settings = {
     snowGrip: 0.34,
     packedSnowGrip: 0.56,
     rockGrip: 1.08,
-    riverGrip: 0.72, // Wet cobbles & deep water slow and pull gently
+    riverGrip: 0.72,
     suspensionFrequency: 1.48,
     suspensionDamping: 0.5,
     rollStiffness: 1.55,
@@ -171,3 +181,52 @@ export const settings = {
     lockLandscapeHint: true,
   },
 };
+
+export function applyQualityPreset(preset) {
+  settings.qualityPreset = preset;
+  if (preset === 'performance') {
+    settings.renderer.pixelRatioCap = 1.0;
+    settings.shadows.enabled = false;
+    settings.river.reflectionsEnabled = false;
+    settings.postProcessing.ssaoEnabled = false;
+    settings.postProcessing.volumetricEnabled = false;
+    settings.postProcessing.motionBlurEnabled = false;
+    settings.postProcessing.bloomEnabled = false;
+    settings.particles.fallingSnowEnabled = false;
+    settings.trees.castShadows = false;
+  } else if (preset === 'balanced') {
+    settings.renderer.pixelRatioCap = 1.2;
+    settings.shadows.enabled = true;
+    settings.shadows.softShadows = false;
+    settings.shadows.updateEveryNFrames = 3;
+    settings.river.reflectionsEnabled = true;
+    settings.river.reflectionScale = 0.35;
+    settings.river.reflectionCullDistance = 105;
+    settings.postProcessing.enabled = true;
+    settings.postProcessing.ssaoEnabled = false;
+    settings.postProcessing.volumetricEnabled = true;
+    settings.postProcessing.volumetricStrength = 0.38;
+    settings.postProcessing.motionBlurEnabled = false;
+    settings.postProcessing.bloomEnabled = true;
+    settings.postProcessing.bloomStrength = 0.075;
+    settings.particles.fallingSnowEnabled = true;
+    settings.trees.castShadows = true;
+  } else {
+    settings.renderer.pixelRatioCap = 1.5;
+    settings.shadows.enabled = true;
+    settings.shadows.softShadows = true;
+    settings.shadows.updateEveryNFrames = 2;
+    settings.river.reflectionsEnabled = true;
+    settings.river.reflectionScale = 0.48;
+    settings.river.reflectionCullDistance = 145;
+    settings.postProcessing.enabled = true;
+    settings.postProcessing.ssaoEnabled = true;
+    settings.postProcessing.volumetricEnabled = true;
+    settings.postProcessing.volumetricStrength = 0.42;
+    settings.postProcessing.motionBlurEnabled = true;
+    settings.postProcessing.bloomEnabled = true;
+    settings.postProcessing.bloomStrength = 0.085;
+    settings.particles.fallingSnowEnabled = true;
+    settings.trees.castShadows = true;
+  }
+}

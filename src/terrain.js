@@ -96,7 +96,7 @@ function createDistantPeaks() {
   peaksGroup.name = 'distantPeaks';
 
   const rand = mulberry32(9001);
-  const peakCount = 20;
+  const peakCount = settings.terrain.peakCount || 16;
 
   const gltfLoader = new GLTFLoader();
   gltfLoader.load(
@@ -298,10 +298,10 @@ export function createTerrain(scene, snowDeform = null) {
       const biomes = getBiomeWeights(x, z);
       let y = getGroundHeight(x, z);
 
-      // Slightly sink coarse mesh strictly under the high-res spine snow ribbon to prevent Z-fighting
-      if (Math.abs(z) < ribbonHalfLength - 0.5 && distTrail < ribbonHalfWidth) {
-        const tuck = 1.0 - THREE.MathUtils.smoothstep(distTrail, ribbonHalfWidth - 1.1, ribbonHalfWidth);
-        y -= tuck * 0.14;
+      // Gently tuck coarse mesh under the high-res spine snow ribbon center (avoids dark bank seam!)
+      if (Math.abs(z) < ribbonHalfLength - 0.5 && distTrail < ribbonHalfWidth - 0.35) {
+        const tuck = 1.0 - THREE.MathUtils.smoothstep(distTrail, ribbonHalfWidth - 1.8, ribbonHalfWidth - 0.35);
+        y -= tuck * 0.045;
       }
       gPos.setY(i, y);
 
@@ -369,8 +369,8 @@ export function createTerrain(scene, snowDeform = null) {
         const rut = getRutInfo(x, z, trailX, rockPatch, river);
 
         let y = getGroundHeight(x, z);
-        const edgeSkirt = THREE.MathUtils.smoothstep(distTrail, ribbonHalfWidth - 0.55, ribbonHalfWidth);
-        y -= edgeSkirt * 0.05;
+        const edgeSkirt = THREE.MathUtils.smoothstep(distTrail, ribbonHalfWidth - 0.65, ribbonHalfWidth);
+        y -= edgeSkirt * 0.012;
 
         tPos.setXYZ(vi, x, y, z);
         tUv.setXY(vi, x / (WORLD.width / 36), z / (WORLD.length / 36));

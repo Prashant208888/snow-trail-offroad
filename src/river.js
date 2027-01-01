@@ -371,17 +371,17 @@ export function createRiver(scene, renderer, getSunDirectionFn) {
 
   let reflectFrame = 0;
 
-  function renderPlanarReflection(camera) {
+  function renderPlanarReflection(camera, hook = null) {
     if (!settings.river.enabled || !settings.river.reflectionsEnabled) return;
     // Skip planar mirror pass if camera is beneath water
     if (camera.position.y <= WORLD.riverWaterY + 0.08) return;
 
     // Distance-cull full extra scene pass when far from the central river!
     const distToRiver = Math.abs(camera.position.z - getRiverCenterZ(camera.position.x));
-    const cullDist = settings.river.reflectionCullDistance || 155;
+    const cullDist = settings.river.reflectionCullDistance || 145;
     if (distToRiver > cullDist) return;
     reflectFrame++;
-    if (distToRiver > 85 && reflectFrame % 2 === 1) return;
+    if (distToRiver > 35 && reflectFrame % 2 === 1) return;
 
     mirrorCam.fov = camera.fov;
     mirrorCam.aspect = camera.aspect;
@@ -415,13 +415,14 @@ export function createRiver(scene, renderer, getSunDirectionFn) {
     textureMatrix.multiply(mirrorCam.projectionMatrix);
     textureMatrix.multiply(mirrorCam.matrixWorldInverse);
 
-    // Save renderer state, hide water mesh, clip everything below water line, and render mirror view
+    // Save renderer state, hide water mesh, swap heavy alpha-test blossoms to opaque proxies, clip below water
     const prevTarget = renderer.getRenderTarget();
     const prevClipPlanes = renderer.clippingPlanes;
     const prevLocalClip = renderer.localClippingEnabled;
     const prevShadowAuto = renderer.shadowMap.autoUpdate;
 
     waterMesh.visible = false;
+    if (hook) hook(true);
     renderer.clippingPlanes = mirrorClipPlanes;
     renderer.localClippingEnabled = true;
     renderer.shadowMap.autoUpdate = false;
@@ -429,6 +430,7 @@ export function createRiver(scene, renderer, getSunDirectionFn) {
     renderer.clear();
     renderer.render(scene, mirrorCam);
 
+    if (hook) hook(false);
     waterMesh.visible = true;
     renderer.setRenderTarget(prevTarget);
     renderer.clippingPlanes = prevClipPlanes;

@@ -320,34 +320,17 @@ export function getRutInfo(x, z, trailX = getTrailCenterX(z), rockPatch = -1, ri
 }
 
 /**
- * Returns flat pad height blend for garage & petrol pump stations so concrete slabs sit flush.
+ * Computes raw terrain height before flat landmark pads are carved.
  */
-function getPadFlattenMask(x, z) {
-  let mask = 0;
-  const gDist = Math.hypot(x - GARAGE_SITE.x, z - GARAGE_SITE.z);
-  if (gDist < 24) mask = Math.max(mask, 1.0 - smoothstep(10, 24, gDist));
-  for (let i = 0; i < PETROL_STATIONS.length; i++) {
-    const s = PETROL_STATIONS[i];
-    const sd = Math.hypot(x - s.x, z - s.z);
-    if (sd < 20) mask = Math.max(mask, 1.0 - smoothstep(8.5, 20, sd));
-  }
-  return mask;
-}
-
-/**
- * THE SINGLE SHARED GROUND HEIGHT FUNCTION across the entire 1200 × 1200 m open world.
- */
-export function getGroundHeight(x, z) {
+function getRawGroundHeight(x, z) {
   const trailX = getTrailCenterX(z);
   const distRoad = getRoadDistance(x, z);
   const river = getRiverMetrics(x, z);
   const biomes = getBiomeWeights(x, z);
 
-  // Broad rolling valley away from central river
   const valleyDist = Math.abs(river.riverZ - z);
   const valleyRise = smoothstep(8, 72, valleyDist) * 3.8 + smoothstep(85, 360, valleyDist) * 4.2;
 
-  // Natural open-world hills (much gentler inside the driveable bowl, rising near outer perimeter)
   const edgeDist = Math.max(Math.abs(x) / 600, Math.abs(z) / 600);
   const rimBowl = smoothstep(0.68, 1.0, edgeDist) * 34.0;
 
@@ -361,26 +344,50 @@ export function getGroundHeight(x, z) {
     (Math.sin(z * 0.11) * 0.18 + Math.cos(z * 0.24 + x * 0.15) * 0.09) *
     smoothstep(WORLD.riverHalfWidth, WORLD.riverBankWidth + 10, valleyDist);
 
-  // Flatten slightly around Garage and Petrol Stations
-  const padMask = getPadFlattenMask(x, z);
+  let h = 1.05 + valleyRise + rimBowl + openHills + snowDrifts + bumps;
 
-  let h = 1.05 + valleyRise + rimBowl + openHills * (1 - padMask * 0.88) + snowDrifts * (1 - padMask * 0.92) + bumps * (1 - padMask);
-
-  // Exposed dark rock patches along main road
   const rockPatch = getRockPatchWeight(x, z);
   if (rockPatch > 0.01) {
     h += rockPatch * (0.09 + 0.04 * Math.sin(x * 1.1 + z * 0.9));
   }
 
-  // Real 3D displaced twin tyre ruts along the snow spine road
   const rut = getRutInfo(x, z, trailX, rockPatch, river);
   h += rut.displacement;
 
-  // Natural river bed carved to -0.68 m across the entire world
   const carveMask = 1.0 - smoothstep(river.halfW * 0.48, WORLD.riverBankWidth + 5.5, river.distFromCenter);
   const bedShape = -WORLD.riverMaxDepth * (1.0 - Math.pow(smoothstep(0, river.halfW * 0.95, river.distFromCenter), 2));
   const pebbleRipple = 0.035 * Math.sin(x * 0.72 + z * 0.58) * Math.cos(x * 0.35 - z * 0.85);
   h = h * (1.0 - carveMask) + (bedShape + pebbleRipple) * carveMask;
+
+  return h;
+}
+
+// Precompute one exact level elevation per station/garage pad so pads never float or cut sideways across hills
+const LANDMARK_PADS = [
+  { x: GARAGE_SITE.x, z: GARAGE_SITE.z, flatR: 11.5, blendR: 26.0, padY: getRawGroundHeight(GARAGE_SITE.x, GARAGE_SITE.z) },
+  ...PETROL_STATIONS.map((s) => ({
+    x: s.x,
+    z: s.z,
+    flatR: 10.0,
+    blendR: 24.0,
+    padY: getRawGroundHeight(s.x, s.z),
+  })),
+];
+
+/**
+ * THE SINGLE SHARED GROUND HEIGHT FUNCTION across the entire 1200 × 1200 m open world.
+ */
+export function getGroundHeight(x, z) {
+  let h = getRawGroundHeight(x, z);
+
+  for (let i = 0; i < LANDMARK_PADS.length; i++) {
+    const p = LANDMARK_PADS[i];
+    const d = Math.hypot(x - p.x, z - p.z);
+    if (d < p.blendR) {
+      const w = 1.0 - smoothstep(p.flatR, p.blendR, d);
+      h = h * (1 - w) + p.padY * w;
+    }
+  }
 
   return h;
 }
